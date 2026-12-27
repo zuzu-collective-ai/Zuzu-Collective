@@ -864,7 +864,18 @@ router.get('/v/:slug/timeline', async (req, res, next) => {
     const phases = phasesRes.rows; const events = eventsRes.rows;
     const eventsByPhase = new Map();
     for (const e of events) { const list = eventsByPhase.get(e.phase_id) || []; list.push(e); eventsByPhase.set(e.phase_id, list); }
-    res.render('timeline', { currentPage: 'timeline', phases, eventsByPhase, dayOfVendors: [], summary: { eventCount: events.length, phaseCount: phases.length } });
+    let dayOfVendors = [];
+    try {
+      const vr = await pool.query(
+        `select vendor_type, display_name, contact_name, phone, email, arrival_time, arrival_note
+           from vendors where couple_id = $1 and status = 'booked'
+             and (contact_name is not null or phone is not null or email is not null or arrival_time is not null)
+           order by position asc`,
+        [coupleId],
+      );
+      dayOfVendors = vr.rows;
+    } catch (e) { console.warn('[v/timeline] vendor query failed:', e.message); }
+    res.render('timeline', { currentPage: 'timeline', phases, eventsByPhase, dayOfVendors, summary: { eventCount: events.length, phaseCount: phases.length } });
   } catch (err) { next(err); }
 });
 
@@ -980,7 +991,18 @@ router.get('/t/:slug/timeline', async (req, res, next) => {
     const events = eventsRes.rows;
     const eventsByPhase = new Map();
     for (const e of events) { const list = eventsByPhase.get(e.phase_id) || []; list.push(e); eventsByPhase.set(e.phase_id, list); }
-    res.render('timeline', { currentPage: 'timeline', phases, eventsByPhase, dayOfVendors: [], summary: { eventCount: events.length, phaseCount: phases.length } });
+    let dayOfVendors = [];
+    try {
+      const vr = await pool.query(
+        `select vendor_type, display_name, contact_name, phone, email, arrival_time, arrival_note
+           from vendors where couple_id = $1 and status = 'booked'
+             and (contact_name is not null or phone is not null or email is not null or arrival_time is not null)
+           order by position asc`,
+        [coupleId],
+      );
+      dayOfVendors = vr.rows;
+    } catch (e) { console.warn('[t/timeline] vendor query failed:', e.message); }
+    res.render('timeline', { currentPage: 'timeline', phases, eventsByPhase, dayOfVendors, summary: { eventCount: events.length, phaseCount: phases.length } });
   } catch (err) { next(err); }
 });
 
